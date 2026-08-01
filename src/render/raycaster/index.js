@@ -1,4 +1,5 @@
 import { DEFAULT_TEXTURES, sampleTexture, textureForWall } from "../textures/index.js";
+import { renderSprites } from "../sprites/index.js";
 
 const DEFAULT_FOV = Math.PI / 3;
 const DEFAULT_MAX_DISTANCE = 32;
@@ -105,15 +106,18 @@ export function renderRaycast(map, pose, options = {}) {
     }
   });
 
-  return { target, rays };
+  const spriteFrame = options.entities
+    ? renderSprites({ target, rays, pose, entities: options.entities, fov: options.fov ?? DEFAULT_FOV, sprites: options.sprites })
+    : null;
+  return { target, rays, sprites: spriteFrame?.sprites ?? [] };
 }
 
 export class Raycaster {
-  constructor({ width, height, fov = DEFAULT_FOV, maxDistance = DEFAULT_MAX_DISTANCE, palette, textures } = {}) {
+  constructor({ width, height, fov = DEFAULT_FOV, maxDistance = DEFAULT_MAX_DISTANCE, palette, textures, entities, sprites } = {}) {
     if (!Number.isInteger(width) || !Number.isInteger(height)) throw new TypeError("Raycaster requires integer width and height.");
     this.width = width;
     this.height = height;
-    this.options = { fov, maxDistance, palette, textures };
+    this.options = { fov, maxDistance, palette, textures, entities, sprites };
     this.target = { width, height, data: new Uint8ClampedArray(width * height * 4) };
   }
 
