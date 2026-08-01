@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createMap } from "../src/world/map/index.js";
 import { castRay, renderRaycast } from "../src/render/raycaster/index.js";
+import { DEFAULT_TEXTURES, sampleTexture, textureForWall } from "../src/render/textures/index.js";
 
 const fixtureMap = createMap({
   width: 7,
@@ -30,9 +31,16 @@ test("fixed map and pose produce stable column pixels", () => {
     [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"],
     [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"], [1, 0.5, "x"],
   ]);
-  // At this close fixed pose the wall fills every row; its exact shaded RGBA
-  // value makes this a compact golden test for the rendering path.
-  assert.deepEqual(pixel(0, 0), [136, 52, 44, 255]);
-  assert.deepEqual(pixel(6, 5), [136, 52, 44, 255]);
-  assert.deepEqual(pixel(11, 9), [136, 52, 44, 255]);
+  // At this close fixed pose the wall fills every row. These exact pixels are
+  // a compact deterministic golden test for texture-column sampling.
+  assert.deepEqual(pixel(0, 0), [45, 25, 24, 255]);
+  assert.deepEqual(pixel(6, 5), [45, 25, 24, 255]);
+  assert.deepEqual(pixel(11, 9), [108, 41, 36, 255]);
+});
+
+test("wall ids select distinct procedural texture materials", () => {
+  const brick = textureForWall(DEFAULT_TEXTURES, 1);
+  const panel = textureForWall(DEFAULT_TEXTURES, 2);
+  assert.notEqual(brick, panel);
+  assert.notDeepEqual(sampleTexture(brick, 0.25, 0.25), sampleTexture(panel, 0.25, 0.25));
 });

@@ -1,3 +1,5 @@
+import { DEFAULT_TEXTURES, sampleTexture, textureForWall } from "../textures/index.js";
+
 const DEFAULT_FOV = Math.PI / 3;
 const DEFAULT_MAX_DISTANCE = 32;
 
@@ -84,30 +86,34 @@ export function renderRaycast(map, pose, options = {}) {
   }
 
   const palette = mergePalette(options.palette);
-  fillRows(target, 0, Math.ceil(height / 2), palette.ceiling);
-  fillRows(target, Math.ceil(height / 2), height, palette.floor);
+  fillBackdrop(target, palette);
   const rays = castRays(map, pose, width, options);
+  const textures = options.textures ?? DEFAULT_TEXTURES;
 
   rays.forEach((ray, x) => {
     if (!ray.hit) return;
     const wallHeight = Math.min(height, Math.round(height / Math.max(ray.correctedDistance, 0.0001)));
     const start = Math.max(0, Math.floor((height - wallHeight) / 2));
     const end = Math.min(height, start + wallHeight);
-    const base = palette.walls[ray.wallId] ?? palette.fallbackWall;
+    const texture = textureForWall(textures, ray.wallId);
+    const wallU = wallTextureCoordinate(ray, pose);
     // x-facing walls are slightly darker, making corners legible without textures.
     const shade = Math.max(0.16, 1 / (1 + ray.correctedDistance * 0.18)) * (ray.side === "x" ? 0.78 : 1);
-    for (let y = start; y < end; y += 1) setPixel(target, x, y, shadeColor(base, shade));
+    for (let y = start; y < end; y += 1) {
+      const color = sampleTexture(texture, wallU, (y - start) / wallHeight);
+      setPixel(target, x, y, shadeColor(color, shade));
+    }
   });
 
   return { target, rays };
 }
 
 export class Raycaster {
-  constructor({ width, height, fov = DEFAULT_FOV, maxDistance = DEFAULT_MAX_DISTANCE, palette } = {}) {
+  constructor({ width, height, fov = DEFAULT_FOV, maxDistance = DEFAULT_MAX_DISTANCE, palette, textures } = {}) {
     if (!Number.isInteger(width) || !Number.isInteger(height)) throw new TypeError("Raycaster requires integer width and height.");
     this.width = width;
     this.height = height;
-    this.options = { fov, maxDistance, palette };
+    this.options = { fov, maxDistance, palette, textures };
     this.target = { width, height, data: new Uint8ClampedArray(width * height * 4) };
   }
 
@@ -126,6 +132,26 @@ function assertPose(pose) { if (!pose || !Number.isFinite(pose.x) || !Number.isF
 function mergePalette(palette = {}) { return { ...DEFAULT_PALETTE, ...palette, walls: { ...DEFAULT_PALETTE.walls, ...palette.walls } }; }
 function shadeColor([r, g, b, a], shade) { return [Math.round(r * shade), Math.round(g * shade), Math.round(b * shade), a]; }
 function setPixel(target, x, y, color) { target.data.set(color, (y * target.width + x) * 4); }
-function fillRows(target, start, end, color) { for (let y = start; y < end; y += 1) for (let x = 0; x < target.width; x += 1) setPixel(target, x, y, color); }
+function fillBackdrop(target, palette) {
+  const horizon = target.height / 2;
+  for (let y = 0; y < target.height; y += 1) {
+    // A light vertical falloff gives the otherwise flat floor and ceiling a
+    // sense of depth while remaining deterministic and inexpensive.
+    const distanceFromHorizon = Math.abs(y - horizon) / Math.max(horizon, 1);
+    const base = y < horizon ? palette.ceiling : palette.floor;
+    const shade = y < horizon ? 0.72 + distanceFromHorizon * 0.28 : 1 - distanceFromHorizon * 0.32;
+    const color = shadeColor(base, shade);
+    for (let x = 0; x < target.width; x += 1) setPixel(target, x, y, color);
+  }
+}
+function wallTextureCoordinate(ray, pose) {
+  const hit = ray.side === "x"
+    ? pose.y + ray.distance * Math.sin(ray.angle)
+    : pose.x + ray.distance * Math.cos(ray.angle);
+  let coordinate = hit - Math.floor(hit);
+  // Keep adjacent faces visually oriented instead of mirrored arbitrarily.
+  if ((ray.side === "x" && Math.cos(ray.angle) > 0) || (ray.side === "y" && Math.sin(ray.angle) < 0)) coordinate = 1 - coordinate;
+  return coordinate;
+}
 
 export const DEFAULT_RAYCASTER_OPTIONS = { fov: DEFAULT_FOV, maxDistance: DEFAULT_MAX_DISTANCE, palette: DEFAULT_PALETTE };
