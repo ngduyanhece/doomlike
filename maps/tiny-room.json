@@ -1,0 +1,8 @@
+{
+  "width": 3,
+  "height": 3,
+  "wallIds": [1],
+  "floorId": 1,
+  "ceilingId": 1,
+  "cells": [[1, 1, 1], [1, 0, 1], [1, 1, 1]]
+}
