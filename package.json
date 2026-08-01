@@ -1,0 +1,8 @@
+{
+  "name": "doomlike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
