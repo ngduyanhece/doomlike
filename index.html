@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Signal Run</title>
+    <style>body{margin:0;background:#101218;color:#eef;font:16px system-ui}canvas{display:block;margin:auto;max-width:100vw;height:auto}#hud{position:fixed;inset:12px auto auto 12px;line-height:1.45;text-shadow:1px 1px #000;white-space:pre-line}.overlay{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:#101218dd;font-size:1.4rem;white-space:pre-line}.hidden{display:none}</style>
+  </head>
+  <body>
+    <canvas id="game" width="640" height="480" aria-label="Signal Run game"></canvas>
+    <div id="hud"></div><div id="overlay" class="overlay hidden"></div>
+    <script type="module" src="./src/app/main.js"></script>
+  </body>
+</html>
